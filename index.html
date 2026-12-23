@@ -1,0 +1,67 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#06101f"><title>Asset Tiyar</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#06101f;--p:#0d1c33;--l:#1d3355;--t:#eaf4ff;--m:#8ba6c7;--c:#27d3ff;--g:#4dee8c;--r:#ff5c6c;--y:#ffc857}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:520px;margin:auto;padding:14px}header{display:flex;gap:10px;align-items:center}header img{width:48px;height:48px;border-radius:12px}h1{font-size:22px;margin:0;flex:1;font-style:italic}h2{font-size:16px;margin:22px 0 8px}
+button,input,select{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:8px;padding:8px 10px}button{cursor:pointer}.pri{background:var(--c);color:#04101c;border:0;font-weight:700}
+#next{margin-top:14px;border:1px solid var(--y);border-radius:14px;padding:14px;background:var(--p)}#next b{color:var(--y);font-size:18px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.a{width:100%;text-align:left;border:0;border-bottom:1px solid var(--l);border-radius:0;background:none;padding:12px 2px}.a.on{background:var(--p)}
+.m{color:var(--m);font-size:13px}.g{color:var(--g)}.r{color:var(--r)}.box{background:var(--p);border-radius:14px;padding:14px}.f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.f input,.f select{flex:1;min-width:100px;background:var(--bg)}a{color:var(--c)}svg{width:100%;height:auto}
+</style></head><body><main>
+<header><img src="icon-192.png" alt=""><h1>Asset Tiyar</h1><button id="ins" class="pri">Install</button></header>
+<div id="next"></div>
+<div class="f"><button id="ntf">Aktifkan notifikasi</button><button id="ics">Simpan pengingat ke kalender</button></div>
+<h2>Portofolio</h2><div class="box" id="sum"></div><div id="list"></div>
+<h2 id="dt"></h2><div class="box" id="det"></div>
+<h2>Dividen akan cair</h2><div class="box" id="div"></div>
+<p class="m">Hanya pengingat, bukan tempat transaksi dan bukan nasihat keuangan. Harga awal adalah cuplikan 16–22 Des 2026 (SIDO: tanggal tidak pasti), tidak diperbarui otomatis. Tanggal bertanda "perkiraan" belum resmi. Kurs: <input id="kurs" type="number" style="width:100px" aria-label="Kurs USD"></p>
+</main><script>
+// [kode, nama, harga, mata uang, dividen per saham per tahun, simbol TradingView, [[cum, cair, per saham, resmi]]]
+const A=[
+['O','Realty Income',58.14,'USD',3.294,'NYSE-O',[['2026-12-30','2027-01-15',.2745,1],['2027-01-28','2027-02-12',.2745,0]]],
+['SIDO','Sido Muncul',342,'IDR',25,'IDX-SIDO',[['2027-04-16','2027-05-07',15,0],['2027-11-02','2027-11-19',10,0]]],
+['BJTM','Bank Jatim',496,'IDR',56.62,'IDX-BJTM',[['2027-05-18','2027-06-04',56.62,0]]],
+['BJBR','Bank BJB',710,'IDR',85.54,'IDX-BJBR',[['2027-05-06','2027-05-25',85.54,0]]],
+['BBRI','Bank BRI',2970,'IDR',346,'IDX-BBRI',[['2026-12-30','2027-01-15',140,1],['2027-04-19','2027-05-07',206,0]]]];
+let S={px:{},tx:[],ev:{},kurs:18468,hist:{},sent:{}},sel='O';
+try{Object.assign(S,JSON.parse(localStorage.tiyar))}catch(e){}
+const save=()=>{try{localStorage.tiyar=JSON.stringify(S)}catch(e){alert('Data tidak bisa disimpan di browser ini.')}};
+const $=i=>document.getElementById(i),n=(v,d=0)=>v.toLocaleString('id-ID',{maximumFractionDigits:d}),rp=v=>'Rp'+n(v);
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>iso(new Date());
+const tgl=s=>new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const get=c=>A.find(a=>a[0]==c),price=a=>S.px[a[0]]??a[2],fx=a=>a[3]=='USD'?S.kurs:1,money=(a,v)=>a[3]=='USD'?'$'+n(v,4):rp(v);
+const qty=(c,until='9999')=>S.tx.filter(t=>t.c==c&&t.d<=until).reduce((s,t)=>s+(t.k=='Beli'?t.q:-t.q),0);
+const events=()=>A.flatMap(a=>a[6].map((e,i)=>{const id=a[0]+i,cum=S.ev[id]||e[0];return{id,a,cum,pay:e[1],dps:e[2],ok:e[3]&&!S.ev[id]}})).sort((x,y)=>x.cum.localeCompare(y.cum));
+const msg=e=>`Ayok beli saham ${e.a[0]} sebelum cum date ${tgl(e.cum)}`;
+function chart(a){const tx=S.tx.filter(t=>t.c==a[0]),h=S.hist[a[0]]||{},pts=[...Object.entries(h).map(([d,p])=>({d,p})),...tx.map(t=>({d:t.d,p:t.p,k:t.k}))].sort((x,y)=>x.d.localeCompare(y.d));
+if(!pts.length)return '<p class="m">Belum ada data. Catat beli/jual atau perbarui harga, lalu grafik muncul di sini.</p>';
+const v=pts.map(p=>p.p),lo=Math.min(...v)*.98,hi=Math.max(...v)*1.02,X=i=>pts.length<2?160:14+i*292/(pts.length-1),Y=p=>120-(p-lo)/(hi-lo||1)*105;
+return `<svg viewBox="0 0 320 140" role="img" aria-label="Grafik harga dan transaksi"><polyline fill="none" stroke="#27d3ff" stroke-width="2" points="${pts.map((p,i)=>X(i)+','+Y(p.p))}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.p)}" r="${p.k?6:3}" fill="${p.k=='Beli'?'#4dee8c':p.k=='Jual'?'#ff5c6c':'#27d3ff'}"><title>${p.d} ${p.k||''} ${p.p}</title></circle>`).join('')}<text x="4" y="137" fill="#8ba6c7" font-size="10">${tgl(pts[0].d)}</text><text x="316" y="137" fill="#8ba6c7" font-size="10" text-anchor="end">${tgl(pts.at(-1).d)}</text></svg><p class="m"><span class="g">● Beli</span> <span class="r">● Jual</span></p>`}
+function render(){const t=today(),up=events().filter(e=>e.cum>=t),e=up[0];
+$('next').innerHTML=e?`<b>${msg(e)}</b><div>${Math.round((new Date(e.cum)-new Date(t))/864e5)} hari lagi, dividen ${money(e.a,e.dps)} per saham, ${e.ok?'jadwal resmi':'perkiraan'}${e.a[3]=='USD'?', tanggal waktu AS':''}</div>`:'Tidak ada jadwal. Isi tanggal cum date baru di detail saham.';
+let val=0,cost=0;A.forEach(a=>{let q=0,c=0;S.tx.filter(x=>x.c==a[0]).sort((x,y)=>x.d.localeCompare(y.d)).forEach(x=>{if(x.k=='Beli'){q+=x.q;c+=x.q*x.p}else if(q){c-=c/q*x.q;q-=x.q}});val+=q*price(a)*fx(a);cost+=c*fx(a)});
+$('sum').innerHTML=`<div class="row"><span>Nilai sekarang</span><b>${rp(val)}</b></div><div class="row"><span>Untung/rugi</span><b class="${val<cost?'r':'g'}">${rp(val-cost)}</b></div>`;
+$('list').innerHTML=A.map(a=>`<button class="a row ${a[0]==sel?'on':''}" data-c="${a[0]}"><span><b>${a[0]}</b><br><span class="m">${a[1]}, ${n(qty(a[0]),4)} saham</span></span><span style="text-align:right">${money(a,price(a))}<br><span class="g">yield ${n(a[4]/price(a)*100,2)}%</span></span></button>`).join('');
+const a=get(sel);$('dt').textContent=`${a[0]} (${a[1]})`;
+$('det').innerHTML=chart(a)+`<a href="https://www.tradingview.com/symbols/${a[5]}/" target="_blank" rel="noopener">Lihat grafik pasar di TradingView</a>
+<div class="f"><input id="np" type="number" step="any" placeholder="Harga terbaru (${a[3]})"><button id="up">Perbarui harga</button></div>
+<div class="f"><select id="k" aria-label="Jenis"><option>Beli</option><option>Jual</option></select><input id="q" type="number" step="any" placeholder="${a[3]=='IDR'?'Jumlah lot':'Jumlah saham'}"><input id="p" type="number" step="any" placeholder="Harga per saham"><input id="d" type="date" value="${t}" aria-label="Tanggal"><button id="add" class="pri">Catat transaksi</button></div>
+${events().filter(e=>e.a==a).map(e=>`<div class="f"><span class="m" style="width:100%">Cum date (${e.ok?'resmi':'perkiraan / diubah'}), cair ${tgl(e.pay)}</span><input type="date" value="${e.cum}" data-ev="${e.id}" aria-label="Cum date"></div>`).join('')}
+${S.tx.map((x,i)=>x.c==sel?`<div class="row m"><span>${x.k} ${n(x.q,4)} saham @ ${money(a,x.p)}, ${tgl(x.d)}</span><button data-del="${i}">Hapus</button></div>`:'').join('')}`;
+$('div').innerHTML=events().filter(e=>e.pay>=t).sort((x,y)=>x.pay.localeCompare(y.pay)).map(e=>`<div class="row"><span><b>${e.a[0]}</b> <span class="m">${tgl(e.pay)}${e.ok?'':' (perkiraan)'}</span></span><span>${rp(Math.max(0,qty(e.a[0],e.cum))*e.dps*fx(e.a))}</span></div>`).join('')+'<p class="m">Kotor, sebelum pajak, dari saham yang dimiliki sampai cum date.</p>';
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const a=get(sel);
+if(b.dataset.c){sel=b.dataset.c;render()}
+if(b.dataset.del&&confirm('Hapus transaksi ini?')){S.tx.splice(b.dataset.del,1);save();render()}
+if(b.id=='up'){const v=+$('np').value;if(v<=0)return alert('Isi harga lebih dari 0.');S.px[sel]=v;(S.hist[sel]??={})[today()]=v;save();render()}
+if(b.id=='add'){const q=+$('q').value*(a[3]=='IDR'?100:1),p=+$('p').value,d=$('d').value;if(q<=0||p<=0||!d)return alert('Isi jumlah, harga, dan tanggal.');if($('k').value=='Jual'&&q>qty(sel))return alert('Jumlah jual melebihi saham yang dimiliki.');S.tx.push({c:sel,k:$('k').value,q,p,d});save();render()}});
+document.addEventListener('change',ev=>{const i=ev.target;if(i.dataset.ev&&i.value){S.ev[i.dataset.ev]=i.value;save();render()}if(i.id=='kurs'&&+i.value>0){S.kurs=+i.value;save();render()}});
+let reg,dp;if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(r=>reg=r).catch(()=>{});
+function notify(){if(!('Notification'in window)||Notification.permission!='granted')return;const t=today();events().forEach(e=>{const h=(new Date(e.cum)-new Date(t))/864e5,k=e.id+t;if(h>=0&&h<=7&&!S.sent[k]){const o={body:msg(e),icon:'icon-192.png',tag:e.id};reg?reg.showNotification('Asset Tiyar',o):new Notification('Asset Tiyar',o);S.sent[k]=1;save()}})}
+$('ntf').onclick=async()=>{if(!('Notification'in window))return alert('Browser ini tidak mendukung notifikasi. Pakai pengingat kalender.');if(await Notification.requestPermission()=='granted'){S.sent={};notify();alert('Notifikasi aktif (muncul saat aplikasi dibuka, mulai H-7).')}else alert('Izin notifikasi ditolak. Ubah di pengaturan browser.')};
+$('ics').onclick=()=>{const d=s=>s.replaceAll('-','');const body=events().filter(e=>e.cum>=today()).map(e=>{const x=new Date(e.cum+'T00:00Z');x.setUTCDate(x.getUTCDate()+1);return `BEGIN:VEVENT\r\nUID:${e.id}-${e.cum}@tiyar\r\nDTSTAMP:${d(today())}T000000Z\r\nDTSTART;VALUE=DATE:${d(e.cum)}\r\nDTEND;VALUE=DATE:${d(x.toISOString().slice(0,10))}\r\nSUMMARY:${msg(e).replaceAll(',','\\,')}${e.ok?'':' (perkiraan)'}\r\nBEGIN:VALARM\r\nTRIGGER:-P3D\r\nACTION:DISPLAY\r\nDESCRIPTION:Cum date ${e.a[0]}\r\nEND:VALARM\r\nEND:VEVENT`}).join('\r\n');const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Tiyar//ID\r\n${body}\r\nEND:VCALENDAR\r\n`],{type:'text/calendar'}));l.download='pengingat-tiyar.ics';l.click()};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e});
+$('ins').onclick=()=>{if(dp){dp.prompt();dp=null}else alert('Android: menu ⋮ Chrome > Tambahkan ke layar utama.\niPhone: tombol Bagikan di Safari > Tambah ke Layar Utama.')};
+$('kurs').value=S.kurs;render();setTimeout(notify,1500);setInterval(()=>{render();notify()},36e5);
+</script></body></html>
