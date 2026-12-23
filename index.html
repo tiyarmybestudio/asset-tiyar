@@ -18,14 +18,14 @@ button,input,select{font:inherit;color:var(--t);background:var(--p);border:1px s
 <h2>Grafik pasar (harga &amp; volume)</h2><div id="tv" style="height:380px"></div><p class="m">Sumber: TradingView. Data akhir hari, bukan real-time. Volume adalah total transaksi, bukan khusus pembelian. Butuh internet.</p>
 <h2>Dividen &amp; fundamental</h2><p><a id="yl" target="_blank" rel="noopener"></a></p><div id="fin" style="height:490px"></div><p class="m">Yield dan data fundamental berasal dari TradingView, bukan pengumuman resmi IDX.</p>
 <h2>Dividen akan cair</h2><div class="box" id="div"></div>
-<p class="m">Hanya pengingat, bukan tempat transaksi dan bukan nasihat keuangan. Harga awal adalah cuplikan 16–22 Des 2026 (SIDO: tanggal tidak pasti), tidak diperbarui otomatis. Jadwal dividen baru ditambahkan setelah resmi diumumkan.</p>
+<p class="m">Hanya pengingat, bukan tempat transaksi dan bukan nasihat keuangan. Harga awal dari Ajaib: SIDO, BJTM, BBRI per 22 Des 2026; BJBR per 23 Des 2026 11.55 WIB. Tidak diperbarui otomatis. Jadwal dividen baru ditambahkan setelah resmi diumumkan.</p>
 </main><script>
 // [kode, nama, harga, simbol TradingView, [[cum, cair, per saham]]]
 // Hanya jadwal yang sudah resmi diumumkan emiten.
 const A=[
-['SIDO','Sido Muncul',342,'IDX-SIDO',[]],
-['BJTM','Bank Jatim',496,'IDX-BJTM',[]],
-['BJBR','Bank BJB',710,'IDX-BJBR',[]],
+['SIDO','Sido Muncul',332,'IDX-SIDO',[]],
+['BJTM','Bank Jatim',500,'IDX-BJTM',[]],
+['BJBR','Bank BJB',715,'IDX-BJBR',[]],
 ['BBRI','Bank BRI',2970,'IDX-BBRI',[['2026-12-30','2027-01-15',140]]]];
 let S={px:{},tx:[],day:1,hist:{},sent:{}},sel='BBRI';
 try{Object.assign(S,JSON.parse(localStorage.tiyar))}catch(e){}
