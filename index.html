@@ -16,16 +16,17 @@ button,input,select{font:inherit;color:var(--t);background:var(--p);border:1px s
 <h2>Portofolio</h2><div class="box" id="sum"></div><div id="list"></div>
 <h2 id="dt"></h2><div class="box" id="det"></div>
 <h2>Grafik pasar (harga &amp; volume)</h2><div id="tv" style="height:380px"></div><p class="m">Sumber: TradingView. Data akhir hari, bukan real-time. Volume adalah total transaksi, bukan khusus pembelian. Butuh internet.</p>
+<h2>Dividen &amp; fundamental</h2><p><a id="yl" target="_blank" rel="noopener"></a></p><div id="fin" style="height:490px"></div><p class="m">Yield dan data fundamental berasal dari TradingView, bukan pengumuman resmi IDX.</p>
 <h2>Dividen akan cair</h2><div class="box" id="div"></div>
 <p class="m">Hanya pengingat, bukan tempat transaksi dan bukan nasihat keuangan. Harga awal adalah cuplikan 16–22 Des 2026 (SIDO: tanggal tidak pasti), tidak diperbarui otomatis. Jadwal dividen baru ditambahkan setelah resmi diumumkan.</p>
 </main><script>
-// [kode, nama, harga, dividen per saham per tahun, simbol TradingView, [[cum, cair, per saham]]]
+// [kode, nama, harga, simbol TradingView, [[cum, cair, per saham]]]
 // Hanya jadwal yang sudah resmi diumumkan emiten.
 const A=[
-['SIDO','Sido Muncul',342,25,'IDX-SIDO',[]],
-['BJTM','Bank Jatim',496,56.62,'IDX-BJTM',[]],
-['BJBR','Bank BJB',710,85.54,'IDX-BJBR',[]],
-['BBRI','Bank BRI',2970,346,'IDX-BBRI',[['2026-12-30','2027-01-15',140]]]];
+['SIDO','Sido Muncul',342,'IDX-SIDO',[]],
+['BJTM','Bank Jatim',496,'IDX-BJTM',[]],
+['BJBR','Bank BJB',710,'IDX-BJBR',[]],
+['BBRI','Bank BRI',2970,'IDX-BBRI',[['2026-12-30','2027-01-15',140]]]];
 let S={px:{},tx:[],day:1,hist:{},sent:{}},sel='BBRI';
 try{Object.assign(S,JSON.parse(localStorage.tiyar))}catch(e){}
 const save=()=>{try{localStorage.tiyar=JSON.stringify(S)}catch(e){alert('Data tidak bisa disimpan di browser ini.')}};
@@ -34,7 +35,7 @@ const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),tod
 const tgl=s=>new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
 const get=c=>A.find(a=>a[0]==c),price=a=>S.px[a[0]]??a[2];
 const qty=(c,until='9999')=>S.tx.filter(t=>t.c==c&&t.d<=until).reduce((s,t)=>s+(t.k=='Beli'?t.q:-t.q),0);
-const events=()=>A.flatMap(a=>a[5].map(([cum,pay,dps])=>({id:a[0]+cum,a,cum,pay,dps}))).sort((x,y)=>x.cum.localeCompare(y.cum));
+const events=()=>A.flatMap(a=>a[4].map(([cum,pay,dps])=>({id:a[0]+cum,a,cum,pay,dps}))).sort((x,y)=>x.cum.localeCompare(y.cum));
 // hari dibatasi 1-28 supaya ada di setiap bulan
 const monthly=()=>{const t=new Date(today()+'T00:00'),x=new Date(t.getFullYear(),t.getMonth(),S.day);if(x<t)x.setMonth(x.getMonth()+1);return iso(x)};
 const buyMsg='Waktunya beli saham bulan ini';
@@ -44,16 +45,19 @@ if(!pts.length)return '<p class="m">Belum ada data. Catat beli/jual atau perbaru
 const v=pts.map(p=>p.p),lo=Math.min(...v)*.98,hi=Math.max(...v)*1.02,X=i=>pts.length<2?160:14+i*292/(pts.length-1),Y=p=>120-(p-lo)/(hi-lo||1)*105;
 return `<svg viewBox="0 0 320 140" role="img" aria-label="Grafik harga dan transaksi"><polyline fill="none" stroke="#27d3ff" stroke-width="2" points="${pts.map((p,i)=>X(i)+','+Y(p.p))}"/>${pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.p)}" r="${p.k?6:3}" fill="${p.k=='Beli'?'#4dee8c':p.k=='Jual'?'#ff5c6c':'#27d3ff'}"><title>${p.d} ${p.k||''} ${p.p}</title></circle>`).join('')}<text x="4" y="137" fill="#8ba6c7" font-size="10">${tgl(pts[0].d)}</text><text x="316" y="137" fill="#8ba6c7" font-size="10" text-anchor="end">${tgl(pts.at(-1).d)}</text></svg><p class="m"><span class="g">● Beli</span> <span class="r">● Jual</span></p>`}
 let tvSym;
-function market(a){const s=a[4].replace('-',':');if(s==tvSym)return;tvSym=s;const j=document.createElement('script');j.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';j.async=true;
-j.textContent=JSON.stringify({symbol:s,interval:'D',theme:'dark',locale:'id',autosize:true,allow_symbol_change:false,hide_volume:false});
-const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height='100%';w.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%"></div>';w.append(j);$('tv').replaceChildren(w)}
+function widget(id,file,cfg){const j=document.createElement('script');j.src='https://s3.tradingview.com/external-embedding/embed-widget-'+file+'.js';j.async=true;j.textContent=JSON.stringify(cfg);
+const w=document.createElement('div');w.className='tradingview-widget-container';w.style.height='100%';w.innerHTML='<div class="tradingview-widget-container__widget" style="height:100%"></div>';w.append(j);$(id).replaceChildren(w)}
+function market(a){const s=a[3].replace('-',':');if(s==tvSym)return;tvSym=s;
+widget('tv','advanced-chart',{symbol:s,interval:'D',theme:'dark',locale:'id',autosize:true,allow_symbol_change:false,hide_volume:false});
+widget('fin','financials',{symbol:s,colorTheme:'dark',locale:'id',displayMode:'regular',width:'100%',height:'100%'});
+$('yl').href=`https://www.tradingview.com/symbols/${a[3]}/financials-dividends/`;$('yl').textContent=`Dividend yield ${a[0]} di TradingView`}
 function render(){const t=today(),up=events().filter(e=>e.cum>=t),e=up[0];
 const m=monthly();$('next').innerHTML=`<b>${m==t?buyMsg:'Beli rutin berikutnya: '+tgl(m)}</b>`+(e?`<div>${msg(e)}: ${Math.round((new Date(e.cum)-new Date(t))/864e5)} hari lagi, dividen ${rp(e.dps)} per saham (jadwal resmi)</div>`:'<div>Belum ada jadwal cum date resmi.</div>');
 let val=0,cost=0;A.forEach(a=>{let q=0,c=0;S.tx.filter(x=>x.c==a[0]).sort((x,y)=>x.d.localeCompare(y.d)).forEach(x=>{if(x.k=='Beli'){q+=x.q;c+=x.q*x.p}else if(q){c-=c/q*x.q;q-=x.q}});val+=q*price(a);cost+=c});
 $('sum').innerHTML=`<div class="row"><span>Nilai sekarang</span><b>${rp(val)}</b></div><div class="row"><span>Untung/rugi</span><b class="${val<cost?'r':'g'}">${rp(val-cost)}</b></div>`;
-$('list').innerHTML=A.map(a=>`<button class="a row ${a[0]==sel?'on':''}" data-c="${a[0]}"><span><b>${a[0]}</b><br><span class="m">${a[1]}, ${n(qty(a[0]),4)} saham</span></span><span style="text-align:right">${rp(price(a))}<br><span class="g">yield ${n(a[3]/price(a)*100,2)}%</span></span></button>`).join('');
+$('list').innerHTML=A.map(a=>`<button class="a row ${a[0]==sel?'on':''}" data-c="${a[0]}"><span><b>${a[0]}</b><br><span class="m">${a[1]}, ${n(qty(a[0]),4)} saham</span></span><span style="text-align:right">${rp(price(a))}</span></button>`).join('');
 const a=get(sel);market(a);$('dt').textContent=`${a[0]} (${a[1]})`;
-$('det').innerHTML=chart(a)+`<a href="https://www.tradingview.com/symbols/${a[4]}/" target="_blank" rel="noopener">Lihat grafik pasar di TradingView</a>
+$('det').innerHTML=chart(a)+`<a href="https://www.tradingview.com/symbols/${a[3]}/" target="_blank" rel="noopener">Lihat grafik pasar di TradingView</a>
 <div class="f"><input id="np" type="number" step="any" placeholder="Harga terbaru (Rp)"><button id="up">Perbarui harga</button></div>
 <div class="f"><select id="k" aria-label="Jenis"><option>Beli</option><option>Jual</option></select><input id="q" type="number" step="any" placeholder="Jumlah lot"><input id="p" type="number" step="any" placeholder="Harga per saham"><input id="d" type="date" value="${t}" aria-label="Tanggal"><button id="add" class="pri">Catat transaksi</button></div>
 ${events().filter(e=>e.a==a&&e.pay>=t).map(e=>`<p class="m">Cum date resmi ${tgl(e.cum)}, cair ${tgl(e.pay)}</p>`).join('')}
